@@ -508,6 +508,49 @@ def api_metrics():
         return jsonify({'error': str(e)}), 500
 
 
+# ─── One-time Setup Route (creates first admin, then disables itself) ──
+
+@app.route('/setup', methods=['GET', 'POST'])
+def setup():
+    """One-time admin setup. Only works when no users exist."""
+    if User.query.count() > 0:
+        return render_template('error.html', error='Setup already completed. Users exist.')
+
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip().lower()
+        if not email:
+            return render_template('error.html', error='Email is required.')
+        temp_password = User.generate_temp_password()
+        user = User(email=email, role='admin', must_change_password=True)
+        user.set_password(temp_password)
+        db.session.add(user)
+        db.session.commit()
+        return f'''
+        <div style="font-family:sans-serif;background:#0f0f0f;color:#f1f1f1;min-height:100vh;display:flex;align-items:center;justify-content:center;">
+        <div style="background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:48px;max-width:500px;text-align:center;">
+        <h1>Admin Created!</h1>
+        <p style="color:#aaa;margin:16px 0;">Save these credentials:</p>
+        <p style="font-size:18px;"><strong>Email:</strong> {email}</p>
+        <p style="font-size:18px;font-family:monospace;background:#0f0f0f;padding:12px;border-radius:8px;margin:12px 0;"><strong>Password:</strong> {temp_password}</p>
+        <p style="color:#ff9500;font-size:14px;">You will be required to change this password on first login.</p>
+        <a href="/login" style="display:inline-block;background:#ff0000;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;margin-top:16px;font-weight:600;">Go to Login</a>
+        </div></div>
+        '''
+
+    return '''
+    <div style="font-family:sans-serif;background:#0f0f0f;color:#f1f1f1;min-height:100vh;display:flex;align-items:center;justify-content:center;">
+    <div style="background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:48px;max-width:440px;text-align:center;">
+    <h1>First-Time Setup</h1>
+    <p style="color:#aaa;margin:16px 0;">Create your admin account.</p>
+    <form method="POST" style="margin-top:24px;">
+    <input type="email" name="email" placeholder="admin@example.com" required
+           style="width:100%;padding:12px;background:#0f0f0f;border:1px solid #383838;border-radius:8px;color:#f1f1f1;font-size:15px;margin-bottom:16px;">
+    <button type="submit" style="width:100%;padding:14px;background:#ff0000;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer;">Create Admin Account</button>
+    </form>
+    </div></div>
+    '''
+
+
 # ─── Database Init ───────────────────────────────────────────────────
 
 with app.app_context():
