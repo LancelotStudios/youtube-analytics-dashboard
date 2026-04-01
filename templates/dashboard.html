@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ channel.name }} — YouTube Analytics Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #f1f1f1;
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: #1a1a1a;
+            border-bottom: 1px solid #282828;
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .channel-thumb {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .header .date-range {
+            font-size: 13px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .refresh-btn, .logout-btn, .add-btn {
+            background: #282828;
+            color: #ccc;
+            border: 1px solid #383838;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .refresh-btn:hover, .logout-btn:hover, .add-btn:hover { background: #333; color: #fff; }
+        .add-btn { background: #1a3a1a; border-color: #2a5a2a; color: #4ade80; }
+        .add-btn:hover { background: #2a4a2a; color: #6fee9a; }
+
+        /* ── Channel Selector ── */
+        .channel-selector {
+            position: relative;
+        }
+        .channel-selector-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #1a1a1a;
+            border: 1px solid #383838;
+            border-radius: 8px;
+            padding: 6px 14px 6px 6px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .channel-selector-btn:hover { border-color: #555; }
+        .channel-selector-btn img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+        }
+        .channel-selector-btn .ch-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #f1f1f1;
+        }
+        .channel-selector-btn .ch-arrow {
+            font-size: 10px;
+            color: #888;
+            margin-left: 4px;
+        }
+        .channel-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            background: #1a1a1a;
+            border: 1px solid #383838;
+            border-radius: 10px;
+            min-width: 280px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            z-index: 100;
+            overflow: hidden;
+        }
+        .channel-dropdown.open { display: block; }
+        .channel-dropdown a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            text-decoration: none;
+            color: #ccc;
+            font-size: 14px;
+            transition: background 0.15s;
+            border-bottom: 1px solid #282828;
+        }
+        .channel-dropdown a:last-child { border-bottom: none; }
+        .channel-dropdown a:hover { background: #282828; color: #fff; }
+        .channel-dropdown a.active { background: #222; color: #fff; }
+        .channel-dropdown a img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+        }
+        .channel-dropdown .remove-btn {
+            margin-left: auto;
+            color: #666;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            transition: color 0.15s, background 0.15s;
+        }
+        .channel-dropdown .remove-btn:hover { color: #ff453a; background: #2a1515; }
+
+        /* ── Main layout ── */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* ── Bucket sections ── */
+        .bucket {
+            margin-bottom: 32px;
+        }
+        .bucket-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .bucket-icon {
+            font-size: 20px;
+        }
+        .bucket-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .bucket-subtitle {
+            font-size: 13px;
+            color: #888;
+            margin-left: 8px;
+        }
+
+        /* ── Metric cards grid ── */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .metric-card {
+            background: #1a1a1a;
+            border: 1px solid #282828;
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+        .metric-card:hover {
+            border-color: #383838;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            line-height: 1.1;
+        }
+        .metric-delta {
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .delta-up { color: #34c759; }
+        .delta-down { color: #ff453a; }
+        .delta-flat { color: #888; }
+
+        /* ── Traffic source breakdown ── */
+        .traffic-table {
+            width: 100%;
+            background: #1a1a1a;
+            border: 1px solid #282828;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 16px;
+        }
+        .traffic-table th {
+            background: #222;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        .traffic-table td {
+            padding: 12px 16px;
+            font-size: 14px;
+            border-top: 1px solid #282828;
+        }
+        .traffic-bar-cell { width: 40%; }
+        .traffic-bar-bg {
+            background: #282828;
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .traffic-bar {
+            height: 100%;
+            border-radius: 4px;
+            background: #ff0000;
+        }
+
+        /* ── Target indicator ── */
+        .target {
+            font-size: 11px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .target-hit { color: #34c759; }
+        .target-miss { color: #ff9500; }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .header { padding: 12px 16px; }
+            .container { padding: 16px; }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .metric-card { padding: 14px; }
+            .metric-value { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div class="channel-selector">
+                <div class="channel-selector-btn" onclick="document.querySelector('.channel-dropdown').classList.toggle('open')">
+                    {% if channel.thumbnail %}
+                        <img src="{{ channel.thumbnail }}" alt="">
+                    {% endif %}
+                    <span class="ch-name">{{ channel.name }}</span>
+                    {% if channels|length > 1 %}
+                        <span class="ch-arrow">&#x25BC;</span>
+                    {% endif %}
+                </div>
+                {% if channels|length > 1 or true %}
+                <div class="channel-dropdown">
+                    {% for ch_id, ch_info in channels.items() %}
+                    <a href="/switch/{{ ch_id }}" class="{{ 'active' if ch_id == active_channel else '' }}">
+                        {% if ch_info.thumbnail %}
+                            <img src="{{ ch_info.thumbnail }}" alt="">
+                        {% endif %}
+                        {{ ch_info.name }}
+                        {% if user.is_admin %}
+                        <span class="remove-btn" onclick="event.preventDefault(); event.stopPropagation(); if(confirm('Remove {{ ch_info.name }}?')) window.location='/remove/{{ ch_id }}';">&#x2715;</span>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                    {% if user.is_admin %}
+                    <a href="/auth/youtube" style="color: #4ade80; justify-content: center; font-weight: 500;">
+                        + Add Channel
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="date-range" style="margin-left: 8px;">
+                {{ metrics.date_range.current.start }} to {{ metrics.date_range.current.end }}
+                &nbsp;vs&nbsp; prior 7 days
+            </div>
+        </div>
+        <div class="header-right">
+            {% if user.is_admin %}
+            <a href="/admin" class="btn" style="background:#282828;color:#c084fc;border:1px solid #383838;padding:8px 16px;border-radius:6px;font-size:13px;text-decoration:none;">Admin</a>
+            <a href="/auth/youtube" class="add-btn">+ Add Channel</a>
+            {% endif %}
+            <button class="refresh-btn" onclick="location.reload()">Refresh</button>
+            <span style="color:#888;font-size:13px;">{{ user.email }}</span>
+            <a href="/logout" class="logout-btn" style="background:#282828;color:#ccc;border:1px solid #383838;padding:8px 16px;border-radius:6px;font-size:13px;text-decoration:none;">Logout</a>
+        </div>
+    </div>
+
+    <!-- Close dropdown when clicking outside -->
+    <script>
+        document.addEventListener('click', function(e) {
+            const dropdown = document.querySelector('.channel-dropdown');
+            const selector = document.querySelector('.channel-selector');
+            if (dropdown && !selector.contains(e.target)) {
+                dropdown.classList.remove('open');
+            }
+        });
+    </script>
+
+    <div class="container">
+
+        <!-- ═══ Bucket 1: Executive Vital Signs ═══ -->
+        <div class="bucket">
+            <div class="bucket-header">
+                <span class="bucket-icon">💰</span>
+                <span class="bucket-title">Executive Vital Signs</span>
+                <span class="bucket-subtitle">Financials & Macro Growth</span>
+            </div>
+            <div class="metrics-grid">
+                {% set c = metrics.current %}
+                {% set d = metrics.deltas %}
+
+                {{ metric_card('Views', c.views | format_number, d.views) }}
+                {{ metric_card('Watch Time', (c.watch_time_hours | string) + ' hrs', d.watch_time_hours) }}
+                {{ metric_card('Net Subscribers', c.net_subs | format_signed, d.net_subs) }}
+                {{ metric_card('Revenue', '$' + (c.revenue | string), d.revenue) }}
+                {{ metric_card('Channel RPM', '$' + (c.rpm | string), d.rpm) }}
+            </div>
+        </div>
+
+        <!-- ═══ Bucket 2: Packaging & Funnel ═══ -->
+        <div class="bucket">
+            <div class="bucket-header">
+                <span class="bucket-icon">🖼️</span>
+                <span class="bucket-title">Packaging & Funnel</span>
+                <span class="bucket-subtitle">Thumbnails, Titles & Traffic Sources</span>
+            </div>
+            <div class="metrics-grid">
+                {{ metric_card('Homepage Views', c.browse_views | format_number, d.browse_views) }}
+                {{ metric_card('Suggested Views', c.suggested_views | format_number, d.suggested_views) }}
+                {{ metric_card('Likes', c.likes | format_number, d.likes) }}
+                {{ metric_card('Shares', c.shares | format_number, d.shares) }}
+            </div>
+
+            {% if c.traffic_sources %}
+            <table class="traffic-table">
+                <thead>
+                    <tr>
+                        <th>Traffic Source</th>
+                        <th>Views</th>
+                        <th class="traffic-bar-cell">Share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set total_views = c.views if c.views > 0 else 1 %}
+                    {% for source, views in c.traffic_sources | dictsort(by='value', reverse=true) %}
+                    <tr>
+                        <td>{{ source | format_source }}</td>
+                        <td>{{ views | format_number }}</td>
+                        <td class="traffic-bar-cell">
+                            <div class="traffic-bar-bg">
+                                <div class="traffic-bar" style="width: {{ (views / total_views * 100) | round(1) }}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+
+        <!-- ═══ Bucket 3: Content Quality ═══ -->
+        <div class="bucket">
+            <div class="bucket-header">
+                <span class="bucket-icon">🎬</span>
+                <span class="bucket-title">Content Quality</span>
+                <span class="bucket-subtitle">Retention & Pacing</span>
+            </div>
+            <div class="metrics-grid">
+                {{ metric_card('Avg View Duration', c.avg_view_duration, d.avg_view_duration_sec) }}
+                {{ metric_card('Avg % Viewed', (c.avg_view_percentage | string) + '%', d.avg_view_percentage, target='40-55%') }}
+            </div>
+        </div>
+
+        <!-- ═══ Bucket 4: Boutique Loyalty ═══ -->
+        <div class="bucket">
+            <div class="bucket-header">
+                <span class="bucket-icon">💜</span>
+                <span class="bucket-title">Boutique Loyalty</span>
+                <span class="bucket-subtitle">Community & Returning Viewers</span>
+            </div>
+            <div class="metrics-grid">
+                {{ metric_card('New Viewers', c.new_viewers | format_number, d.new_viewers) }}
+                {{ metric_card('Returning Viewers', c.returning_viewers | format_number, d.returning_viewers) }}
+                {{ metric_card('Return Rate', (c.return_rate | string) + '%', d.return_rate, target='>10%') }}
+            </div>
+        </div>
+
+        <!-- ═══ Caveats ═══ -->
+        <div style="margin-top: 16px; padding: 16px; background: #1a1a1a; border: 1px solid #282828; border-radius: 10px; font-size: 13px; color: #666; line-height: 1.6;">
+            <strong style="color: #888;">Note:</strong>
+            Data is offset by 3 days to account for YouTube's processing lag.
+            A/B thumbnail test results and second-by-second retention curves are only available in YouTube Studio.
+        </div>
+    </div>
+</body>
+</html>

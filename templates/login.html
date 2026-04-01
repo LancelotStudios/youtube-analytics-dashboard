@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Analytics Dashboard — Sign In</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #f1f1f1;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 16px;
+            padding: 48px;
+            text-align: center;
+            max-width: 440px;
+            width: 100%;
+        }
+        .logo { font-size: 48px; margin-bottom: 16px; }
+        h1 { font-size: 24px; margin-bottom: 8px; font-weight: 600; }
+        .subtitle { color: #aaa; font-size: 15px; margin-bottom: 32px; line-height: 1.5; }
+        .auth-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #ff0000;
+            color: #fff;
+            text-decoration: none;
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .auth-btn:hover { background: #cc0000; }
+        .note {
+            margin-top: 24px;
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="logo">📊</div>
+        <h1>YouTube Analytics Dashboard</h1>
+        <p class="subtitle">Connect your YouTube channel to view executive metrics. You can add multiple channels.</p>
+        <a href="/auth/youtube" class="auth-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/>
+                <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#0f0f0f"/>
+            </svg>
+            Sign in with YouTube
+        </a>
+        <p class="note">Read-only access. We only view your analytics — nothing is modified.</p>
+    </div>
+</body>
+</html>

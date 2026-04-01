@@ -1,0 +1,9 @@
+client_secret.json
+token.json
+tokens/
+channels.json
+*.db
+.env
+instance/
+__pycache__/
+*.pyc

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — YouTube Analytics Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #f1f1f1;
+            min-height: 100vh;
+        }
+        .header {
+            background: #1a1a1a;
+            border-bottom: 1px solid #282828;
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 { font-size: 18px; font-weight: 600; }
+        .header-right { display: flex; gap: 12px; }
+        .btn {
+            background: #282828;
+            color: #ccc;
+            border: 1px solid #383838;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: #333; color: #fff; }
+        .btn-red { background: #2a1515; border-color: #4a2020; color: #ff6b6b; }
+        .btn-red:hover { background: #3a2020; color: #ff8a8a; }
+        .btn-green { background: #1a3a1a; border-color: #2a5a2a; color: #4ade80; }
+        .btn-green:hover { background: #2a4a2a; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+
+        /* Sections */
+        .section {
+            background: #1a1a1a;
+            border: 1px solid #282828;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .section-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #282828;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .section-body { padding: 20px; }
+
+        /* Flash messages */
+        .flash-messages { margin-bottom: 20px; }
+        .flash-error {
+            background: #2a1515; border: 1px solid #4a2020; color: #ff6b6b;
+            padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 8px;
+        }
+        .flash-success {
+            background: #152a15; border: 1px solid #205a20; color: #4ade80;
+            padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 8px;
+        }
+        .flash-invite_success {
+            background: #1a1a2e; border: 1px solid #2a2a5e; color: #818cf8;
+            padding: 16px; border-radius: 8px; font-size: 14px; margin-bottom: 8px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            word-break: break-all;
+        }
+
+        /* Invite form */
+        .invite-form {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label {
+            font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .form-group input, .form-group select {
+            background: #0f0f0f; border: 1px solid #383838; border-radius: 6px;
+            color: #f1f1f1; padding: 10px 12px; font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #ff0000; }
+        .form-group input[type="email"] { width: 280px; }
+
+        /* Users table */
+        .users-table { width: 100%; border-collapse: collapse; }
+        .users-table th {
+            text-align: left; padding: 10px 16px; font-size: 12px; color: #888;
+            text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #282828;
+        }
+        .users-table td {
+            padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #1f1f1f;
+            vertical-align: middle;
+        }
+        .users-table tr:last-child td { border-bottom: none; }
+        .role-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;
+        }
+        .role-admin { background: #2a1a3a; color: #c084fc; }
+        .role-viewer { background: #1a2a3a; color: #60a5fa; }
+
+        /* Channel access panel */
+        .access-panel {
+            display: none;
+            background: #141414;
+            padding: 16px;
+            border-top: 1px solid #282828;
+        }
+        .access-panel.open { display: block; }
+        .channel-checkboxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .channel-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #1a1a1a;
+            border: 1px solid #282828;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .channel-checkbox:hover { border-color: #444; }
+        .channel-checkbox input { accent-color: #ff0000; }
+        .channel-checkbox img { width: 24px; height: 24px; border-radius: 50%; }
+        .toggle-all-row {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+        }
+        .toggle-all-btn {
+            background: #282828; color: #ccc; border: 1px solid #383838;
+            padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer;
+        }
+        .toggle-all-btn:hover { background: #333; color: #fff; }
+
+        /* Actions row */
+        .actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .actions-row form { display: inline; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Admin Panel</h1>
+        <div class="header-right">
+            <a href="/" class="btn">Back to Dashboard</a>
+            <a href="/auth/youtube" class="btn btn-green">+ Add YouTube Channel</a>
+        </div>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- ═══ Invite User ═══ -->
+        <div class="section">
+            <div class="section-header">Invite Team Member</div>
+            <div class="section-body">
+                <form method="POST" action="/admin/invite" class="invite-form">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" required placeholder="team@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <select name="role">
+                            <option value="viewer">Viewer</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-green">Send Invite</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ═══ Users ═══ -->
+        <div class="section">
+            <div class="section-header">Team Members ({{ users | length }})</div>
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Channels</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            {{ user.email }}
+                            {% if user.must_change_password %}
+                                <span style="color: #ff9500; font-size: 11px; margin-left: 6px;">Pending password change</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="role-badge role-{{ user.role }}">{{ user.role }}</span>
+                        </td>
+                        <td>
+                            {% if user.is_admin %}
+                                <span style="color: #888; font-size: 13px;">All channels</span>
+                            {% else %}
+                                <button class="btn" onclick="toggleAccess({{ user.id }})" style="font-size: 12px; padding: 4px 12px;">
+                                    {{ access_map.get(user.id, set()) | length }} of {{ channels | length }}
+                                </button>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="actions-row">
+                                {% if user.role == 'viewer' %}
+                                <form method="POST" action="/admin/role/{{ user.id }}">
+                                    <input type="hidden" name="role" value="admin">
+                                    <button type="submit" class="btn" style="font-size: 12px; padding: 4px 12px;">Make Admin</button>
+                                </form>
+                                {% elif user.role == 'admin' and user.id != current_user.id %}
+                                <form method="POST" action="/admin/role/{{ user.id }}">
+                                    <input type="hidden" name="role" value="viewer">
+                                    <button type="submit" class="btn" style="font-size: 12px; padding: 4px 12px;">Make Viewer</button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="/admin/reset-password/{{ user.id }}">
+                                    <button type="submit" class="btn" style="font-size: 12px; padding: 4px 12px;">Reset Password</button>
+                                </form>
+                                {% if user.id != current_user.id %}
+                                <form method="POST" action="/admin/delete-user/{{ user.id }}" onsubmit="return confirm('Delete {{ user.email }}?')">
+                                    <button type="submit" class="btn btn-red" style="font-size: 12px; padding: 4px 12px;">Delete</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- Channel access panel (for viewers) -->
+                    {% if not user.is_admin %}
+                    <tr>
+                        <td colspan="4" style="padding: 0;">
+                            <div class="access-panel" id="access-{{ user.id }}">
+                                <form method="POST" action="/admin/access/{{ user.id }}">
+                                    <div class="toggle-all-row">
+                                        <button type="button" class="toggle-all-btn" onclick="toggleAllChannels({{ user.id }}, true)">Select All</button>
+                                        <button type="button" class="toggle-all-btn" onclick="toggleAllChannels({{ user.id }}, false)">Deselect All</button>
+                                    </div>
+                                    <div class="channel-checkboxes" id="checkboxes-{{ user.id }}">
+                                        {% for ch in channels %}
+                                        <label class="channel-checkbox">
+                                            <input type="checkbox" name="channels" value="{{ ch.id }}"
+                                                {{ 'checked' if ch.id in access_map.get(user.id, set()) else '' }}>
+                                            {% if ch.thumbnail %}
+                                                <img src="{{ ch.thumbnail }}" alt="">
+                                            {% endif %}
+                                            {{ ch.name }}
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                    <button type="submit" class="btn btn-green" style="margin-top: 8px;">Save Access</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ═══ Connected Channels ═══ -->
+        <div class="section">
+            <div class="section-header">Connected YouTube Channels ({{ channels | length }})</div>
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>Channel</th>
+                        <th>ID</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ch in channels %}
+                    <tr>
+                        <td style="display: flex; align-items: center; gap: 10px;">
+                            {% if ch.thumbnail %}
+                                <img src="{{ ch.thumbnail }}" style="width: 28px; height: 28px; border-radius: 50%;">
+                            {% endif %}
+                            {{ ch.name }}
+                        </td>
+                        <td style="font-family: monospace; font-size: 12px; color: #888;">{{ ch.id }}</td>
+                        <td>
+                            <a href="/remove/{{ ch.id }}" class="btn btn-red" style="font-size: 12px; padding: 4px 12px;"
+                               onclick="return confirm('Remove {{ ch.name }}? This will revoke access for all users.')">Remove</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not channels %}
+                    <tr><td colspan="3" style="color: #666; text-align: center; padding: 20px;">No channels connected yet.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function toggleAccess(userId) {
+            const panel = document.getElementById('access-' + userId);
+            panel.classList.toggle('open');
+        }
+
+        function toggleAllChannels(userId, checked) {
+            const container = document.getElementById('checkboxes-' + userId);
+            const boxes = container.querySelectorAll('input[type="checkbox"]');
+            boxes.forEach(box => box.checked = checked);
+        }
+    </script>
+</body>
+</html>

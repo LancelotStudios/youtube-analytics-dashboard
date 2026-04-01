@@ -1,0 +1,10 @@
+flask
+flask-login
+flask-sqlalchemy
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2
+gunicorn
+psycopg2-binary
+python-dotenv
+requests
