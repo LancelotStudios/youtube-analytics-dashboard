@@ -24,6 +24,11 @@ env = os.environ.get('FLASK_ENV', 'development')
 app.config.from_object(config.get(env, config['default']))
 logging.basicConfig(level=logging.INFO)
 
+# Fix for Railway reverse proxy (so request.url uses https://)
+if env == 'production':
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
 # Initialize extensions
 db.init_app(app)
 login_manager = LoginManager(app)
@@ -442,10 +447,14 @@ def youtube_auth():
 @app.route('/oauth2callback')
 @admin_required
 def oauth2callback():
-    flow = get_oauth_flow()
-    flow.code_verifier = session.get('code_verifier')
-    flow.fetch_token(authorization_response=request.url)
-    creds = flow.credentials
+    try:
+        flow = get_oauth_flow()
+        flow.code_verifier = session.get('code_verifier')
+        flow.fetch_token(authorization_response=request.url)
+        creds = flow.credentials
+    except Exception as e:
+        app.logger.error(f'OAuth token exchange failed: {e}')
+        return render_template('error.html', error=f'OAuth token exchange failed: {e}')
 
     try:
         yt = build('youtube', 'v3', credentials=creds)
